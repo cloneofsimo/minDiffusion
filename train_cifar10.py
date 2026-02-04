@@ -12,13 +12,14 @@ from torchvision.utils import save_image, make_grid
 
 from mindiffusion.unet import NaiveUnet
 from mindiffusion.ddpm import DDPM
+from mindiffusion.dit import DIT
 
 
 def train_cifar10(
-    n_epoch: int = 100, device: str = "cuda:1", load_pth: Optional[str] = None
+    n_epoch: int = 100, device: str = "cuda:0", load_pth: Optional[str] = None
 ) -> None:
 
-    ddpm = DDPM(eps_model=NaiveUnet(3, 3, n_feat=128), betas=(1e-4, 0.02), n_T=1000)
+    ddpm = DDPM(eps_model=DIT(3, 3, patch_size=4, hidden_size=384, depth=12, num_heads=6, mlp_ratio=4.0), betas=(1e-4, 0.02), n_T=1000)
 
     if load_pth is not None:
         ddpm.load_state_dict(torch.load("ddpm_cifar.pth"))
@@ -62,10 +63,10 @@ def train_cifar10(
             xh = ddpm.sample(8, (3, 32, 32), device)
             xset = torch.cat([xh, x[:8]], dim=0)
             grid = make_grid(xset, normalize=True, value_range=(-1, 1), nrow=4)
-            save_image(grid, f"./contents/ddpm_sample_cifar{i}.png")
+            save_image(grid, f"./contents/dit_cifar/ddpm_sample_cifar{i}.png")
 
             # save model
-            torch.save(ddpm.state_dict(), f"./ddpm_cifar.pth")
+            torch.save(ddpm.state_dict(), f"./dit_cifar/ddpm_cifar_dit.pth")
 
 
 if __name__ == "__main__":

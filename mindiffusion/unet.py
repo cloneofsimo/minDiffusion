@@ -108,22 +108,24 @@ class NaiveUnet(nn.Module):
         self.out = nn.Conv2d(2 * n_feat, self.out_channels, 3, 1, 1)
 
     def forward(self, x: torch.Tensor, t: torch.Tensor) -> torch.Tensor:
+        # x: (B, in_channels, H, W)
+        # t: (B,)
 
-        x = self.init_conv(x)
+        x = self.init_conv(x)  # (B, n_feat, H, W)
 
-        down1 = self.down1(x)
-        down2 = self.down2(down1)
-        down3 = self.down3(down2)
+        down1 = self.down1(x)  # (B, n_feat, H/2, W/2)
+        down2 = self.down2(down1)  # (B, 2*n_feat, H/4, W/4)
+        down3 = self.down3(down2)  # (B, 2*n_feat, H/8, W/8)
 
-        thro = self.to_vec(down3)
-        temb = self.timeembed(t).view(-1, self.n_feat * 2, 1, 1)
+        thro = self.to_vec(down3)  # (B, 2*n_feat, H/32, W/32)
+        temb = self.timeembed(t).view(-1, self.n_feat * 2, 1, 1)  # (B, 2*n_feat, 1, 1)
 
-        thro = self.up0(thro + temb)
+        thro = self.up0(thro + temb)  # (B, 2*n_feat, H/8, W/8)
 
-        up1 = self.up1(thro, down3) + temb
-        up2 = self.up2(up1, down2)
-        up3 = self.up3(up2, down1)
+        up1 = self.up1(thro, down3) + temb  # (B, 2*n_feat, H/8, W/8)
+        up2 = self.up2(up1, down2)  # (B, n_feat, H/4, W/4)
+        up3 = self.up3(up2, down1)  # (B, n_feat, H/2, W/2)
 
-        out = self.out(torch.cat((up3, x), 1))
+        out = self.out(torch.cat((up3, x), 1))  # (B, out_channels, H, W)
 
         return out
