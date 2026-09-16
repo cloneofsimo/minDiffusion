@@ -171,7 +171,7 @@ def train_mnist(n_epoch: int = 100, device="cuda:0") -> None:
         ddpm.eval()
         with torch.no_grad():
             xh = ddpm.sample(16, (1, 28, 28), device)
-            grid = make_grid(xh, nrow=4)
+            grid = make_grid(xh, nrow=4, normalize=True, value_range=(-0.5, 0.5))
             save_image(grid, f"./contents/ddpm_sample_{i}.png")
 
             # save model
@@ -179,4 +179,6 @@ def train_mnist(n_epoch: int = 100, device="cuda:0") -> None:
 
 
 if __name__ == "__main__":
+    import os
+    os.makedirs("./contents", exist_ok=True)
     train_mnist()
